@@ -48,7 +48,16 @@ class Doubao2TTS(BaseTTS):
     def _run(self, data_item: Union[Dict, List, None], idx: int = -1) -> Union[str, None]:
         # 角色为实际名字
         role = data_item.get('role','Vivi 2.0')
+        logger.info(f'[DouBao2 TTS DEBUG] 原始角色: {role}')
+        logger.info(f'[DouBao2 TTS DEBUG] 目标语言: {self.language}')
+        logger.info(f'[DouBao2 TTS DEBUG] 待合成文本: {data_item.get("text", "")}')
+        
         role = tools.get_doubao2_rolelist(role_name=role, langcode=self.language[:2])
+        logger.info(f'[DouBao2 TTS DEBUG] 转换后的角色ID: {role}')
+        
+        # 如果角色转换后为 None 或 'No'，说明是不支持的音色（如 clone）
+        if not role or role == 'No':
+            return tr("Invalid voice role for Doubao2 TTS")
         headers = {
             "X-Api-App-Id": self.appid,
             "X-Api-Access-Key": self.access_token,
@@ -75,10 +84,16 @@ class Doubao2TTS(BaseTTS):
                 "additions": "{\"explicit_language\":\"crosslingual\",\"enable_language_detector\":\"true\",\"disable_markdown_filter\":true}"
             }
         }
+        
+        logger.info(f'[DouBao2 TTS DEBUG] 完整请求 Headers: {headers}')
+        logger.info(f'[DouBao2 TTS DEBUG] 完整请求 Payload: {json.dumps(payload, ensure_ascii=False, indent=2)}')
 
         url = "https://openspeech.bytedance.com/api/v3/tts/unidirectional"
-
+        logger.info(f'[DouBao2 TTS DEBUG] 请求 URL: {url}')
+        
         response = requests.post(url, headers=headers, json=payload, stream=True)
+        logger.info(f'[DouBao2 TTS DEBUG] 响应状态码: {response.status_code}')
+        logger.info(f'[DouBao2 TTS DEBUG] 响应 Headers: {dict(response.headers)}')
 
         if response.status_code in [404, 402, 401, 400]:
             raise StopTask('请检查 appid 和 access token 参数是否正确')
@@ -91,10 +106,13 @@ class Doubao2TTS(BaseTTS):
         # 用于存储音频数据
         audio_data = bytearray()
         total_audio_size = 0
+        response_chunks = []
         for chunk in response.iter_lines(decode_unicode=True):
             if not chunk:
                 continue
+            response_chunks.append(chunk)
             data = json.loads(chunk)
+            logger.info(f'[DouBao2 TTS DEBUG] API 返回数据: {json.dumps(data, ensure_ascii=False)[:500]}')
 
             if data.get("code", 0) == 0 and "data" in data and data["data"]:
                 chunk_audio = base64.b64decode(data["data"])
@@ -107,9 +125,15 @@ class Doubao2TTS(BaseTTS):
             if data.get("code", 0) == 20000000:
                 break
             if data.get("code", 0) > 0:
+                logger.error(f'[DouBao2 TTS DEBUG] API 返回错误: {json.dumps(data, ensure_ascii=False)}')
                 return str(data)
 
+        logger.info(f'[DouBao2 TTS DEBUG] 总音频数据大小: {total_audio_size} bytes')
+        logger.info(f'[DouBao2 TTS DEBUG] 输出文件名: {data_item["filename"]}')
+        
         if audio_data:
             self._save_pcm_to_wav(audio_data, data_item['filename'])
+            logger.info(f'[DouBao2 TTS DEBUG] 音频文件保存成功')
         else:
+            logger.error(f'[DouBao2 TTS DEBUG] 没有收到音频数据')
             return "No audio data"

@@ -63,8 +63,14 @@ def _set_env():
 
     if sys.platform == 'win32' and IS_FROZEN:
         os.environ['PATH'] = f'{ROOT_DIR}/_internal/torch/lib;' + os.environ.get("PATH", "")
-    os.environ['PATH'] = ROOT_DIR + os.pathsep + f'{ROOT_DIR}/ffmpeg' + os.pathsep + f'{ROOT_DIR}/ffmpeg/sox' + os.pathsep + os.environ.get(
-        "PATH", "")
+    
+    # 添加自定义 ffmpeg 路径
+    FFMPEG_CUSTOM = r'D:\ffmpeg-8.0.1-essentials_build\bin'
+    if os.path.isdir(FFMPEG_CUSTOM):
+        os.environ['PATH'] = FFMPEG_CUSTOM + os.pathsep + os.environ.get("PATH", "")
+    else:
+        os.environ['PATH'] = ROOT_DIR + os.pathsep + f'{ROOT_DIR}/ffmpeg' + os.pathsep + f'{ROOT_DIR}/ffmpeg/sox' + os.pathsep + os.environ.get(
+            "PATH", "")
 
 def _set_logs():
     # 日志初始化

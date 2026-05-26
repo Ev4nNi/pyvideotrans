@@ -478,6 +478,14 @@ def role_menu(tts_type, langcode=None) -> List:
         return list(get_f5tts_role().keys())
     # 语言无关角色一致的到此结束
     # 以下均根据语言代码返回对应角色
+
+    # 豆包TTS特殊处理：角色不依赖语言代码，始终返回中文角色列表
+    if tts_type == tts.DOUBAO2_TTS:
+        _roledict = get_doubao2_rolelist()
+        if _roledict:
+            return list(_roledict.values())[0]  # 返回第一个语言的角色列表（zh和en内容相同）
+        return ['No']
+
     if not langcode:
         return ['No']
 
@@ -492,8 +500,6 @@ def role_menu(tts_type, langcode=None) -> List:
         _roledict = get_vits_role()
     elif tts_type == tts.AI302_TTS:
         _roledict = get_302ai()
-    elif tts_type == tts.DOUBAO2_TTS:
-        _roledict = get_doubao2_rolelist()
     elif tts_type == tts.MINIMAXI_TTS:
         _roledict = get_minimaxi_rolelist()
     else:

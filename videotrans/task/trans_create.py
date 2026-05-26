@@ -872,6 +872,15 @@ class TransCreate(BaseTask):
         source_subs = tools.get_subtitle_from_srt(self.cfg.source_sub)
         if len(subs) < 1:
             raise RuntimeError(f"SRT file error:{self.cfg.target_sub}")
+        
+        logger.info(f'[TTS DEBUG] ====== 配音预处理开始 ======')
+        logger.info(f'[TTS DEBUG] 目标字幕文件: {self.cfg.target_sub}')
+        logger.info(f'[TTS DEBUG] 源字幕文件: {self.cfg.source_sub}')
+        logger.info(f'[TTS DEBUG] 目标语言代码: {self.cfg.target_language_code}')
+        logger.info(f'[TTS DEBUG] 配音渠道类型: {self.cfg.tts_type}')
+        logger.info(f'[TTS DEBUG] 配音角色: {self.cfg.voice_role}')
+        logger.info(f'[TTS DEBUG] 字幕数量: {len(subs)}')
+        
         try:
             rate = int(str(self.cfg.voice_rate).replace('%', ''))
         except (ValueError,TypeError):
@@ -892,6 +901,8 @@ class TransCreate(BaseTask):
             voice = 'clone' if force_clone else line_roles.get(f'{it["line"]}', voice_role)
 
             _key = tools.get_md5(f"{it['text']}-{voice}-{rate}-{self.cfg.volume}-{self.cfg.pitch}-{self.cfg.tts_type}")
+            
+            logger.info(f'[TTS DEBUG] 字幕行{i+1}: 行号={it["line"]}, 文本={it["text"][:50]}..., 角色={voice}')
 
             tmp_dict = {
                 "text": it['text'],
@@ -1380,7 +1391,11 @@ class TransCreate(BaseTask):
                         tools.runffmpeg(cmd0 + cmd1 + subtitle_filter + cmd2 + enc_qua + cmd3,
                                         cmd_dir=self.cfg.cache_folder, force_cpu=True)
                 # 复制ass硬字幕到目标文件夹下
-                shutil.copy2(f'{self.cfg.cache_folder}/{subtitles_file}', f'{self.cfg.target_dir}/{subtitles_file}')
+                src_ass = f'{self.cfg.cache_folder}/{subtitles_file}'
+                if Path(src_ass).exists():
+                    # 确保目标目录存在
+                    Path(self.cfg.target_dir).mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src_ass, f'{self.cfg.target_dir}/{subtitles_file}')
         except Exception as e:
             raise VideoTransError(tr('Error in embedding the final step of the subtitle dubbing')+str(e)) from e
         finally:

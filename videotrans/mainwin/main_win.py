@@ -181,10 +181,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         self.current_rolelist = _rolelist
         logger.debug(f'上次缓存的角色:{_role},字幕嵌入类型:{_subtitle_type},发音语言:{_source_language},目标语言:{_target_language}，目标语言代码:{_langcode},模型:{_model_name},TTS渠道[{_tts_type}]')
         if _langcode:
-            # 如果存在上次缓存角色
+            # 如果存在上次缓存角色，且该角色在当前列表中，才自动选中
             self.target_language.setCurrentText(_target_language)
-            if _role in _rolelist:
+            if _role and _role in _rolelist:
                 self.voice_role.setCurrentText(_role)
+            elif len(_rolelist) > 1:
+                # 缓存角色不在当前列表中时，选中第一个可用角色（跳过'No'）
+                default_role = _rolelist[1] if _rolelist[0] == 'No' else _rolelist[0]
+                self.voice_role.setCurrentText(default_role)
         self._bind_signal()
 
     def _bind_signal(self):

@@ -1,5 +1,10 @@
+import sys
 import multiprocessing,os
 from videotrans.configure.config import app_cfg,settings,logger
+
+# 确保 spawn 子进程也能找到虚拟环境中的包
+if hasattr(sys, 'real_prefix') or (hasattr(sys, 'base_prefix') and sys.base_prefix != sys.prefix):
+    os.environ['PYTHONPATH'] = os.pathsep.join(sys.path)
 
 # ==========================================
 # 包装类：用来兼容调用方对 Future 对象的习惯 (.result())

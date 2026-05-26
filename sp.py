@@ -37,6 +37,18 @@ import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+# 设置 ffmpeg 路径
+FFMPEG_BIN_DIR = r'D:\ffmpeg-8.0.1-essentials_build\bin'
+if os.path.isdir(FFMPEG_BIN_DIR):
+    os.environ['PATH'] = FFMPEG_BIN_DIR + os.pathsep + os.environ.get('PATH', '')
+    # 显式设置 pydub 的 ffmpeg 路径
+    try:
+        from pydub.utils import which
+        which('ffmpeg', FFMPEG_BIN_DIR)
+        which('ffprobe', FFMPEG_BIN_DIR)
+    except Exception:
+        pass
+
 
 # 抑制警告
 def suppress_qt_warnings(msg_type, context, message):

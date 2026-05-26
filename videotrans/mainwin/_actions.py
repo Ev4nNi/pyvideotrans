@@ -173,6 +173,10 @@ class WinAction(WinActionBase):
         self.main.voice_role.clear()
         self.main.current_rolelist = _role_list
         self.main.voice_role.addItems(self.main.current_rolelist)
+        # 如果之前选中的角色不在新渠道的角色列表中，重置为 No
+        current_role = self.main.voice_role.currentText()
+        if current_role and current_role not in _role_list and 'No' in _role_list:
+            self.main.voice_role.setCurrentText('No')
 
     # 语言选择变化时
     def set_voice_role(self, t):
